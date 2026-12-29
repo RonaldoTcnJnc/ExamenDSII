@@ -166,9 +166,17 @@ else
   fail "Falta excluir *.jks / *.keystore en .gitignore"
 fi
 
-# Patrones de secretos evidentes en código y configuración versionable.
-SECRET_HITS="$(grep -RIlE 'AIza[0-9A-Za-z_-]{25,}|BEGIN (RSA |EC )?PRIVATE KEY|"private_key"' \
+# Claves privadas y credenciales de cuenta de servicio son secretos. Las API
+# keys del cliente Firebase se incluyen en su configuración pública, así que
+# se revisan otros archivos por separado y se excluyen solo esos dos archivos.
+SECRET_HITS="$(grep -RIlE 'BEGIN (RSA |EC )?PRIVATE KEY|"private_key"' \
   lib android docs README.md firestore.rules 2>/dev/null || true)"
+API_KEY_HITS="$(grep -RIlE 'AIza[0-9A-Za-z_-]{25,}' \
+  lib android docs README.md firestore.rules 2>/dev/null \
+  | grep -vE '^(lib/firebase_options\.dart|android/app/google-services\.json)$' || true)"
+if [ -n "$API_KEY_HITS" ]; then
+  SECRET_HITS="$(printf '%s\n%s' "$SECRET_HITS" "$API_KEY_HITS" | sed '/^$/d' | sort -u)"
+fi
 if [ -n "$SECRET_HITS" ]; then
   fail "Posibles secretos en archivos versionables: $(echo "$SECRET_HITS" | tr '\n' ' ')"
 else

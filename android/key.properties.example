@@ -1,0 +1,6 @@
+# Plantilla ficticia. Sustituye los valores solo en android/key.properties.
+# No reutilices estas cadenas como credenciales reales.
+storePassword=CAMBIAR_POR_PASSWORD_DEL_KEYSTORE
+keyPassword=CAMBIAR_POR_PASSWORD_DE_LA_CLAVE
+keyAlias=wallet-unsaac-upload
+storeFile=app/upload-keystore.jks

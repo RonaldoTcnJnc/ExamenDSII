@@ -9,8 +9,7 @@ import 'package:wallet_unsaac/features/auth/domain/repositories/auth_repository.
 /// escritura devuelven la entidad de dominio [AppUser], nunca el `User` de
 /// Firebase.
 class FirebaseAuthRepository implements AuthRepository {
-  FirebaseAuthRepository({FirebaseAuth? auth})
-    : _auth = auth ?? FirebaseAuth.instance;
+  FirebaseAuthRepository({required FirebaseAuth auth}) : _auth = auth;
 
   final FirebaseAuth _auth;
 

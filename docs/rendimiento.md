@@ -18,3 +18,7 @@ DevTools Performance informa un promedio de 60 FPS durante el intervalo capturad
 ## Limitaciones
 
 La captura conserva el resumen y los frames lentos, pero no una selección individual con su análisis detallado. No se hizo comparación antes/después ni medición en hardware físico. No se atribuye causa a los frames marcados sin inspeccionar su análisis individual.
+
+## Compilación de release registrada en P8
+
+`flutter build appbundle --release` terminó correctamente y generó localmente `build/app/outputs/bundle/release/app-release.aab` (56.6 MB). El AAB se firmó con el certificado Android Debug porque no existe `android/key.properties`; este resultado solo acredita la compilación y no se considera apto para distribuir. No se usó este build para las métricas de rendimiento: la observación de 60 FPS corresponde al modo profile descrito arriba. `bundletool` no está instalado y el AAB no se probó en un dispositivo.

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:wallet_unsaac/core/config/app_config.dart';
 import 'package:wallet_unsaac/core/config/firebase_bootstrap.dart';
 import 'package:wallet_unsaac/features/auth/data/repositories/demo_auth_repository.dart';
@@ -45,7 +46,7 @@ class AppDependencies {
 
     if (AppConfig.useFirebase) {
       await FirebaseBootstrap.initialize();
-      final auth = FirebaseAuthRepository();
+      final auth = FirebaseAuthRepository(auth: FirebaseAuth.instance);
       final wallet = FirestoreWalletRepository(
         firestore: FirebaseFirestore.instance,
         uidProvider: () => auth.currentUser?.uid ?? '',
@@ -79,10 +80,10 @@ class AppDependencies {
       authRepository:
           authRepository ?? DemoAuthRepository(latency: Duration.zero),
       walletRepository:
-          walletRepository ??
-          InMemoryWalletRepository(latency: Duration.zero),
+          walletRepository ?? InMemoryWalletRepository(latency: Duration.zero),
       weatherRepository:
-          weatherRepository ?? const DemoWeatherRepository(latency: Duration.zero),
+          weatherRepository ??
+          const DemoWeatherRepository(latency: Duration.zero),
       modeLabel: 'Modo demo local',
     );
   }

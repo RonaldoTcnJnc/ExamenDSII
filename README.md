@@ -7,27 +7,28 @@ Unidad II (EPL-UII)**: «Wallet UNSAAC: del prototipo al producto».
 
 - **Versión:** `2.0.0+2` (release candidate 2).
 - **Plataforma:** Android (`pe.edu.unsaac.wallet_unsaac`).
-- **Entorno verificado:** Flutter 3.44.9 · Dart 3.12.2.
-- **Estado inicial:** la app arranca en modo demo, `flutter analyze` está
-  limpio y las pruebas base pasan. Las pruebas de aceptación de los hitos 1 a 4
-  fallan en su mayoría a propósito (41 de 46; 5 ya pasan como línea base
-  parcial): son la especificación ejecutable de la evaluación.
+- **Entorno verificado:** Flutter 3.47.8 · Dart 3.13.7.
+- **Estado RC2:** Firebase está configurado; `flutter analyze` no reporta
+  observaciones, 48/48 pruebas base y 94/94 pruebas integrales pasan. Cobertura
+  global: 1059/1447 líneas (73.19 %); `FirebaseAuthRepository`, 20/20 líneas.
+  Las reglas de Firestore aprobaron 3/3 pruebas en el emulador local. En P8 el
+  AAB se compiló con firma debug; no hay una clave release configurada.
 
-> Este repositorio **no contiene la solución**. Los `TODO(hitoN)` marcan los
-> puntos que debes completar con ayuda de la guía y de la IA generativa. Lee la
-> guía antes de pedir código: el método Devin exige contexto, alcance,
-> criterios de aceptación y verificación.
+El modo demo es el valor predeterminado y no requiere credenciales locales de
+Firebase ni de firma Android. La configuración de publicación y la firma del
+artefacto se describen en la sección **Firma Android y AAB**.
 
 ## Inicio rápido
 
-Requisitos: Flutter 3.44.9 o superior (canal estable), Dart 3.12.0 o superior,
+Requisitos verificados: Flutter 3.47.8 (canal estable), Dart 3.13.7,
 Android Studio con SDK de Android y un emulador/dispositivo; Git.
 
 ```bash
 flutter pub get
 flutter analyze
-flutter test test/base          # línea base: debe pasar
-flutter test test/acceptance    # hitos pendientes: falla al inicio
+flutter test test/base
+flutter test                    # suite integral
+flutter test --coverage
 flutter run                      # modo demo, sin Firebase
 ```
 
@@ -122,24 +123,34 @@ Decisiones relevantes:
 > La guía de la EPL-UII asigna un prompt efectivo (P0–P9) a cada hito. No
 > empieces a programar sin leer el contexto y los criterios de aceptación.
 
-### Estado esperado de las pruebas
+### Estado actual de las pruebas
 
 ```text
-test/base/       37 pruebas   ✓ pasan tras H3
-P2 · movimientos            6/6
-P3 · autenticación          12/12
-P4 · Firestore              8/8; reglas estáticas 2/2
-P5 · clima                  1/7 (línea base)
-P6 · panel                  0/11 (línea base)
+test/base/       48 pruebas  ✓
+P2 · movimientos             6/6
+P3 · autenticación           12/12
+P4 · Firestore               8/8; reglas estáticas 2/2
+P5 · clima                   7/7
+P6 · panel                  11/11
+Suite completa               94/94
+Cobertura de líneas    1059/1447 (73.19 %)
+FirebaseAuthRepository        20/20 (100 %)
+Reglas Firestore (emulador)     3/3
 ```
 
-Los hitos se verificaron por separado; no se ha ejecutado una suite integral
-después de H3. Las reglas se comprobaron estáticamente, sin emulador de Firestore.
+La configuración Firebase se probó con una cuenta y la regla de Firestore se
+ejecutó además en el emulador local: propietario permitido, otra cuenta
+denegada y sesión anónima denegada. Consulta `docs/seguridad.md` para el alcance
+de las pruebas.
 
-Al terminar, `flutter test` debe ejecutar **toda** la suite sin fallos. Las
-pruebas de aceptación no son un adorno: definen el comportamiento mínimo
-observable. Si una prueba no cubre un caso que consideras importante, agrega
-la tuya en `test/base/` o en un archivo nuevo y documéntala en el informe.
+Para repetir las pruebas dinámicas de reglas se requiere Node 20+, JDK 21+,
+Firebase CLI y las dependencias de `tool/firestore_rules_tests/`:
+
+```bash
+npm install --prefix tool/firestore_rules_tests
+firebase emulators:exec --only firestore --project demo-wallet-unsaac-rules \
+  'npm test --prefix tool/firestore_rules_tests'
+```
 
 ## Verificación de la entrega
 
@@ -163,6 +174,40 @@ La cobertura se genera con `flutter test --coverage`; el resumen se obtiene con
 `lcov --summary coverage/lcov.info` (si `lcov` está instalado) o revisando
 `coverage/lcov.info`. Objetivo de la evaluación: **≥ 70 % de líneas** y pruebas
 significativas en los flujos críticos.
+
+La detección de `AIza...` puede señalar parámetros públicos de configuración
+Firebase en `lib/firebase_options.dart`; el script no determina por sí solo si
+la cadena es una credencial privada. Revisa el índice de Git y las reglas de
+Firestore antes de interpretar ese hallazgo.
+
+## Firma Android y AAB
+
+`android/app/build.gradle.kts` lee la configuración local opcional
+`android/key.properties`. Si ese archivo contiene las cuatro propiedades
+requeridas y el keystore existe, la variante `release` utiliza la firma
+configurada. Sin ese archivo, la compilación usa la clave debug para permitir
+pruebas locales; un AAB así firmado **no es apto para distribución**. Si la
+configuración existe pero está incompleta o apunta a un archivo ausente, Gradle
+detiene la compilación con un mensaje que no expone valores privados.
+
+Para preparar una firma propia, copia `android/key.properties.example` a
+`android/key.properties` y sustituye los marcadores por datos locales. El
+keystore debe quedar en la ruta indicada por `storeFile`. Nunca subas
+`key.properties`, el keystore ni credenciales reales a Git. El archivo de
+ejemplo contiene solo marcadores ficticios.
+
+```bash
+flutter build appbundle --release
+```
+
+El AAB generado queda bajo `build/app/outputs/bundle/release/`, excluido de
+Git. Comprueba en los mensajes de Gradle si usó firma release o debug y
+documenta esa diferencia antes de considerar el artefacto para distribución.
+
+En P8 se generó el AAB local sin `android/key.properties`. La inspección del
+certificado identificó la firma `Android Debug`; por eso el artefacto sirve
+solo para validar la construcción, no para distribuir la app. `bundletool` no
+está instalado y no se probó la instalación del AAB en un dispositivo.
 
 ## Firebase (H3 y H5)
 
@@ -245,10 +290,10 @@ Evita un único commit gigante: impide evaluar el proceso y la autoría.
 ## Documentación de apoyo
 
 - `docs/ARQUITECTURA.md`: mapa detallado de capas, flujos y decisiones.
-- `docs/checklist_publicacion.md`: checklist de release que debes completar.
-- `docs/seguridad.md`: revisión de seguridad y reglas (plantilla).
-- `docs/rendimiento.md`: evidencia de perfilado con DevTools (plantilla).
-- `docs/bitacora_prompts.md`: registro de prompts y correcciones (plantilla).
+- `docs/checklist_publicacion.md`: checklist de release y estado P8.
+- `docs/seguridad.md`: revisión de seguridad, reglas y límites verificados.
+- `docs/rendimiento.md`: medición de DevTools y registro del AAB local.
+- `docs/bitacora_prompts.md`: registro de prompts y decisiones.
 - `../01_Guia_Evaluacion/`: guía con el método Devin, prompts P0–P9 y
   criterios de aceptación.
 - `../02_Plantilla_Informe/`: formato común del informe.
@@ -260,17 +305,20 @@ Evita un único commit gigante: impide evaluar el proceso y la autoría.
   6/6.
 - H2 restaura la sesión, traduce los errores y protege rutas privadas; la
   aceptación pasó 12/12.
-- H3 implementa Firestore por uid y reglas de propietario. Aprobaron las pruebas
-  con `FakeFirebaseFirestore` y la inspección estática de reglas; falta validar
-  autorización real en el emulador.
-- El clima colapsa todos los errores en un mensaje genérico y el botón
-  «Reintentar» aún no recarga.
-- El panel muestra totales, pero sin filtros efectivos, categorías ni gráficas.
-- No hay firma de release ni permiso de Internet en el manifiesto principal.
-- No se incluyen credenciales ni proyecto Firebase real.
+- H3 integra Firebase Auth y Firestore real. La persistencia se comprobó con
+  una cuenta y las reglas pasaron 3/3 pruebas en Firestore Emulator, incluidas
+  denegaciones de acceso cruzado y de solicitudes anónimas.
+- H4 clasifica errores de clima y dibuja el panel filtrado. En la comprobación
+  manual, el reintento del clima respondió después de iniciar sesión de nuevo.
+- H5 tiene 94/94 pruebas aprobadas y 73.19 % de cobertura. `FirebaseAuthRepository`
+  tiene 20/20 líneas instrumentadas cubiertas por pruebas unitarias.
+- El manifiesto declara `INTERNET`. El AAB local de P8 se firmó con Android
+  Debug porque no hay una clave release configurada; no es distribuible.
+- No hay claves privadas ni credenciales de firma versionadas. La configuración
+  Firebase cliente identifica el proyecto; las reglas y Auth controlan acceso.
 
-Cada limitación corresponde a un hito y a un prompt de la guía. Al terminarlos,
-actualiza este README y los documentos de `docs/` con tus resultados reales.
+El checklist de release registra las comprobaciones P8 y el estado de firma.
+Las pruebas de Firebase están en `tool/firestore_rules_tests/`.
 
 ## Uso de IA
 

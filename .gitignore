@@ -32,6 +32,15 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+**/node_modules/
+
+# Firebase y firma Android: conservar solo archivos de ejemplo sin secretos.
+android/key.properties
+android/app/google-services.json
+*.jks
+*.keystore
+.env
+.env.*
 
 # Symbolication related
 app.*.symbols
