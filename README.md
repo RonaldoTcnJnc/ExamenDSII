@@ -115,7 +115,7 @@ Decisiones relevantes:
 |---|---|---|---|---|
 | H1 · Arquitectura y BLoC | S1–S2, S6 | Cerrado: edición y manejo de errores del flujo | `movements_bloc.dart` | `test/acceptance/hito1_movements_bloc_test.dart` · 6/6 |
 | H2 · Acceso y rutas | S3–S4 | Cerrado: restauración, errores y redirecciones por sesión | `auth_bloc.dart`, `auth_error_mapper.dart`, `auth_redirect.dart`, `app_router.dart` | `test/acceptance/hito2_auth_router_test.dart` · 12/12 |
-| H3 · Firestore y reglas | S5–S6 | Implementado; evidencia y revisión registradas. Falta validación real de reglas en emulador | `firestore_wallet_repository.dart`, `firestore.rules`, `movement_mapper.dart` | Repositorio 8/8; reglas estáticas 2/2; `test/base/h3_regresion_test.dart` · 2/2 |
+| H3 · Firestore y reglas | S5–S6 | Cerrado; falta validación real de reglas en emulador | `firestore_wallet_repository.dart`, `firestore.rules`, `movement_mapper.dart` | Repositorio 8/8; reglas estáticas 2/2; `test/base/h3_regresion_test.dart` · 2/2 · `c982c13` |
 | H4 · REST y panel | S7–S8 | Manejo de errores HTTP, reintento, cálculo de panel y gráficas | `http_weather_repository.dart`, `weather_bloc.dart`, `dashboard_calculator.dart`, `category_chart.dart`, `monthly_chart.dart` | `test/acceptance/hito4_weather_test.dart`, `test/acceptance/hito4_dashboard_test.dart` |
 | H5 · Calidad y release | S9–S10 | Pruebas nuevas, cobertura, manifest, firma, documentación y checklist | `AndroidManifest.xml`, `build.gradle.kts`, `.gitignore`, `docs/`, `README.md` | `tool/verificar_entrega.sh` + evidencias |
 
