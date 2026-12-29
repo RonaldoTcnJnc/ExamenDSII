@@ -154,8 +154,9 @@ users/{uid}/transactions/{txId}
 - El id del documento es la fuente de verdad; no se guarda dentro del mapa.
 - `watchSummary` ordena por `date` descendente.
 - `clearMovements` usa un `WriteBatch`.
-- Las reglas deben exigir `request.auth != null` y
-  `request.auth.uid == uid`; no debe existir un comodín global.
+- Las reglas exigen `request.auth != null` y
+  `request.auth.uid == uid`; no existe un comodín global. La prueba actual es
+  estática y no equivale a verificar autorización en el emulador.
 - `MovementMapper` aísla la conversión `Timestamp` ↔ `DateTime`.
 
 ## 5. Pruebas

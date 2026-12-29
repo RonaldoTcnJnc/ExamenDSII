@@ -101,7 +101,8 @@ Decisiones relevantes:
    `GoRouter` la reevalúa con `refreshListenable`; el cierre de sesión expulsa
    del área privada sin navegación manual.
 4. **Firestore aislado por usuario.** La ruta `users/{uid}/transactions` se
-   deriva de la sesión; las reglas deben exigir `request.auth.uid == uid`.
+   deriva de la sesión; las reglas exigen autenticación y
+   `request.auth.uid == uid`.
 5. **Modo demo primero.** El laboratorio debe poder ejecutarse sin credenciales
    ni conexión; los adaptadores reales se activan por `--dart-define`.
 6. **Inyección por constructor.** Blocs y repositorios reciben sus dependencias
@@ -112,9 +113,9 @@ Decisiones relevantes:
 
 | Hito | Sesiones | Qué falta | Archivos clave | Pruebas de aceptación |
 |---|---|---|---|---|
-| H1 · Arquitectura y BLoC | S1–S2, S6 | `MovementUpdated`, manejo de errores de stream y operaciones | `movements_bloc.dart` | `test/acceptance/hito1_movements_bloc_test.dart` |
-| H2 · Acceso y rutas | S3–S4 | `AuthStarted`, `AuthErrorMapper`, `authRedirect` y cableado | `auth_bloc.dart`, `auth_error_mapper.dart`, `auth_redirect.dart`, `app_router.dart` | `test/acceptance/hito2_auth_router_test.dart` |
-| H3 · Firestore y reglas | S5–S6 | `FirestoreWalletRepository`, `firestore.rules`, pruebas de aislamiento | `firestore_wallet_repository.dart`, `firestore.rules`, `movement_mapper.dart` | `test/acceptance/hito3_firestore_repository_test.dart`, `test/acceptance/hito3_rules_test.dart` |
+| H1 · Arquitectura y BLoC | S1–S2, S6 | Cerrado: edición y manejo de errores del flujo | `movements_bloc.dart` | `test/acceptance/hito1_movements_bloc_test.dart` · 6/6 |
+| H2 · Acceso y rutas | S3–S4 | Cerrado: restauración, errores y redirecciones por sesión | `auth_bloc.dart`, `auth_error_mapper.dart`, `auth_redirect.dart`, `app_router.dart` | `test/acceptance/hito2_auth_router_test.dart` · 12/12 |
+| H3 · Firestore y reglas | S5–S6 | Implementado; evidencia y revisión registradas. Falta validación real de reglas en emulador | `firestore_wallet_repository.dart`, `firestore.rules`, `movement_mapper.dart` | Repositorio 8/8; reglas estáticas 2/2; `test/base/h3_regresion_test.dart` · 2/2 |
 | H4 · REST y panel | S7–S8 | Manejo de errores HTTP, reintento, cálculo de panel y gráficas | `http_weather_repository.dart`, `weather_bloc.dart`, `dashboard_calculator.dart`, `category_chart.dart`, `monthly_chart.dart` | `test/acceptance/hito4_weather_test.dart`, `test/acceptance/hito4_dashboard_test.dart` |
 | H5 · Calidad y release | S9–S10 | Pruebas nuevas, cobertura, manifest, firma, documentación y checklist | `AndroidManifest.xml`, `build.gradle.kts`, `.gitignore`, `docs/`, `README.md` | `tool/verificar_entrega.sh` + evidencias |
 
@@ -124,9 +125,16 @@ Decisiones relevantes:
 ### Estado esperado de las pruebas
 
 ```text
-test/base/       30 pruebas   ✓ pasan desde el inicio
-test/acceptance/ 46 pruebas   ✗ 41 fallan al inicio · 5 pasan (línea base parcial)
+test/base/       37 pruebas   ✓ pasan tras H3
+P2 · movimientos            6/6
+P3 · autenticación          12/12
+P4 · Firestore              8/8; reglas estáticas 2/2
+P5 · clima                  1/7 (línea base)
+P6 · panel                  0/11 (línea base)
 ```
+
+Los hitos se verificaron por separado; no se ha ejecutado una suite integral
+después de H3. Las reglas se comprobaron estáticamente, sin emulador de Firestore.
 
 Al terminar, `flutter test` debe ejecutar **toda** la suite sin fallos. Las
 pruebas de aceptación no son un adorno: definen el comportamiento mínimo
@@ -246,14 +254,15 @@ Evita un único commit gigante: impide evaluar el proceso y la autoría.
 - `../02_Plantilla_Informe/`: formato común del informe.
 - `../04_Rubrica/`: rúbrica analítica de 100 puntos.
 
-## Limitaciones conocidas del estado inicial
+## Estado actual y limitaciones conocidas
 
-- El botón de editar abre el formulario, pero `MovementUpdated` aún no está
-  implementado en el bloc.
-- Al reiniciar la app, la sesión no se restaura (`AuthStarted` pendiente).
-- Las rutas privadas son accesibles sin sesión (`authRedirect` pendiente).
-- En modo Firebase, el repositorio de Firestore lanza `UnimplementedError` y
-  las reglas están abiertas.
+- H1 implementa la edición y el manejo de errores del BLoC; la aceptación pasó
+  6/6.
+- H2 restaura la sesión, traduce los errores y protege rutas privadas; la
+  aceptación pasó 12/12.
+- H3 implementa Firestore por uid y reglas de propietario. Aprobaron las pruebas
+  con `FakeFirebaseFirestore` y la inspección estática de reglas; falta validar
+  autorización real en el emulador.
 - El clima colapsa todos los errores en un mensaje genérico y el botón
   «Reintentar» aún no recarga.
 - El panel muestra totales, pero sin filtros efectivos, categorías ni gráficas.
