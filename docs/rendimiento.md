@@ -1,63 +1,20 @@
 # Informe breve de rendimiento — Wallet UNSAAC RC 2
 
-> **Plantilla.** Complétala en el Hito 5 (prompt P7). Adjunta capturas de
-> Flutter DevTools (Performance/CPU) y describe hallazgos y correcciones
-> concretas. No basta con afirmar que «la app es rápida».
-
-## 1. Entorno de medición
+## Entorno de medición
 
 | Elemento | Valor |
 |---|---|
-| Dispositivo / emulador | |
-| Versión de Android | |
-| Flutter / Dart | |
-| Modo (debug / profile / release) | |
-| Fecha de medición | |
+| Dispositivo | Emulador Medium Phone API 37.0 |
+| Android | Android 17, API 37 |
+| Flutter / Dart | Flutter 3.47.8 / Dart 3.13.7 |
+| Modo | Profile |
+| Escenario | Abrir el panel y recorrer las gráficas de categoría y saldo mensual |
+| Evidencia | `Informe/evidencias/H5/P7_devtools.png` |
 
-## 2. Escenarios observados
+## Resultado observado
 
-| Escenario | Acción del usuario | Métrica observada | Captura |
-|---|---|---|---|
-| Arranque e inicio de sesión | | | |
-| Carga de la billetera | | | |
-| Alta/edición de movimiento | | | |
-| Navegación al panel | | | |
-| Gráficas con 10–30 movimientos | | | |
-| Error de clima + reintento | | | |
+DevTools Performance informa un promedio de 60 FPS durante el intervalo capturado. La gráfica también marca varios frames lentos en rojo. El promedio no elimina esos picos; por eso no se concluye que todas las interacciones se mantengan bajo el presupuesto de 16.7 ms por frame. El dato corresponde al emulador y al intervalo visible, no a una medición en dispositivo físico.
 
-## 3. Hallazgos y correcciones
+## Limitaciones
 
-| N.º | Hallazgo | Evidencia | Cambio aplicado | Antes / después |
-|---|---|---|---|---|
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
-
-Revisa, como mínimo:
-
-- reconstrucciones innecesarias (`BlocBuilder` demasiado amplio,
-  `BlocSelector` donde corresponde);
-- uso de `const` y widgets ligeros;
-- listas con `ListView.builder` o `SliverList` cuando el volumen crece;
-- cálculo del panel fuera del `build` o memoizado si corresponde;
-- animaciones de gráficas y costo de reconstruir el panel;
-- tamaño del APK/AAB y dependencias no usadas.
-
-## 4. Pruebas de rendimiento
-
-Comandos y resultados:
-
-```bash
-flutter analyze
-flutter test --coverage
-flutter run --profile
-```
-
-Opcional: benchmark de `DashboardCalculator` con 1 000 movimientos. Si lo
-implementas, indica el tiempo antes/después y el archivo de prueba.
-
-## 5. Conclusión
-
-- Principal cuello de botella:
-- Impacto de las correcciones:
-- Limitaciones de la medición:
+La captura conserva el resumen y los frames lentos, pero no una selección individual con su análisis detallado. No se hizo comparación antes/después ni medición en hardware físico. No se atribuye causa a los frames marcados sin inspeccionar su análisis individual.
