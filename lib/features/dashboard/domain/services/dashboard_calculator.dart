@@ -10,37 +10,85 @@ import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 abstract final class DashboardCalculator {
   /// Calcula los indicadores del panel.
   ///
-  /// Reglas que debe cumplir la implementación completa:
-  /// - aplicar [DashboardFilter.type] y el rango inclusivo [from]–[to] por día;
-  /// - sumar ingresos y egresos del conjunto filtrado;
-  /// - `expensesByCategory`: solo egresos, agrupados por categoría, ordenados
-  ///   de mayor a menor monto (desempate alfabético);
-  /// - `monthlyBalance`: suma de `signedAmount` agrupada por año-mes, ordenada
-  ///   ascendentemente;
-  /// - si no hay movimientos que cumplan el filtro, devolver
-  ///   `DashboardData.empty()`;
-  /// - si `from` es posterior a `to`, devolver vacío.
-  ///
-  /// TODO(hito4): implementar filtros, agrupación por categoría y serie
-  /// mensual. La versión base solo calcula los totales sin filtrar y deja las
-  /// listas vacías, por lo que las gráficas no tienen datos.
+  /// Aplica el filtro por tipo y por día calendario, luego agrupa datos.
   static DashboardData calculate(
     List<Movement> movements, {
     DashboardFilter filter = const DashboardFilter(),
   }) {
-    final income = movements
+    if (filter.from != null &&
+        filter.to != null &&
+        _day(filter.from!).isAfter(_day(filter.to!))) {
+      return const DashboardData.empty();
+    }
+
+    final filtered = movements.where((movement) {
+      if (filter.type != null && movement.type != filter.type) return false;
+      final day = _day(movement.date);
+      if (filter.from != null && day.isBefore(_day(filter.from!))) return false;
+      if (filter.to != null && day.isAfter(_day(filter.to!))) return false;
+      return true;
+    }).toList();
+    if (filtered.isEmpty) return const DashboardData.empty();
+
+    final income = filtered
         .where((movement) => movement.isIncome)
         .fold<double>(0, (total, movement) => total + movement.amount);
-    final expenses = movements
+    final expenses = filtered
         .where((movement) => !movement.isIncome)
         .fold<double>(0, (total, movement) => total + movement.amount);
+
+    final categoryTotals = <String, double>{};
+    final monthlyTotals = <(int, int), double>{};
+    for (final movement in filtered) {
+      if (!movement.isIncome) {
+        categoryTotals.update(
+          movement.category,
+          (total) => total + movement.amount,
+          ifAbsent: () => movement.amount,
+        );
+      }
+      final month = (movement.date.year, movement.date.month);
+      monthlyTotals.update(
+        month,
+        (total) => total + movement.signedAmount,
+        ifAbsent: () => movement.signedAmount,
+      );
+    }
+    final categories =
+        categoryTotals.entries
+            .map(
+              (entry) =>
+                  CategoryTotal(category: entry.key, amount: entry.value),
+            )
+            .toList()
+          ..sort((a, b) {
+            final byAmount = b.amount.compareTo(a.amount);
+            return byAmount != 0 ? byAmount : a.category.compareTo(b.category);
+          });
+    final months = monthlyTotals.entries.toList()
+      ..sort((a, b) {
+        final byYear = a.key.$1.compareTo(b.key.$1);
+        return byYear != 0 ? byYear : a.key.$2.compareTo(b.key.$2);
+      });
+
     return DashboardData(
       income: income,
       expenses: expenses,
       balance: income - expenses,
-      count: movements.length,
-      expensesByCategory: const <CategoryTotal>[],
-      monthlyBalance: const <MonthlyBalance>[],
+      count: filtered.length,
+      expensesByCategory: categories,
+      monthlyBalance: months
+          .map(
+            (entry) => MonthlyBalance(
+              year: entry.key.$1,
+              month: entry.key.$2,
+              balance: entry.value,
+            ),
+          )
+          .toList(),
     );
   }
+
+  static DateTime _day(DateTime date) =>
+      DateTime(date.year, date.month, date.day);
 }
